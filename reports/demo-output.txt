@@ -1,0 +1,186 @@
+==============================================================================
+  不稳网络节点的部署声明控制面 · pointwise-delivery
+  工作负载 payment-api 需要三类数据：镜像(image) / 启动参数(launch) / 挂载(mounts)
+  两条可对比路径：A=整份声明等待到齐(barrier)  B=按组件预装后绑定(pointwise)
+==============================================================================
+
+------------------------------------------------------------------------------
+路径：barrier（整单等待(barrier)）
+------------------------------------------------------------------------------
+  t=  0 [控制面] 发布 payment-api 修订 r1（声明 decl-payment-api-r1）：镜像 -> payment-api/image@img-v1:5630f50a583d
+  t=  0 [控制面] 发布 payment-api 修订 r1（声明 decl-payment-api-r1）：启动参数 -> payment-api/launch@launch-v1:4e61165b901b
+  t=  0 [控制面] 发布 payment-api 修订 r1（声明 decl-payment-api-r1）：挂载 -> payment-api/mounts@mnt-v1:76ce0b305ea8
+  t=  1 [网络] [component:decl-payment-api-r1:mounts] 投递成功（尝试 1 次）
+  t=  1 [节点] 声明 r1 无法绑定：2 条未满足依赖 ['payment-api/image@img-v1:5630f50a583d', 'payment-api/launch@launch-v1:4e61165b901b']
+  t=  2 [网络] [component:decl-payment-api-r1:launch] 第 1 次投递丢失，2 tick 后重投
+  t=  3 [网络] [component:decl-payment-api-r1:image] 投递成功（尝试 1 次）
+  t=  3 [节点] 声明 r1 无法绑定：1 条未满足依赖 ['payment-api/launch@launch-v1:4e61165b901b']
+  t=  4 [网络] [component:decl-payment-api-r1:launch] 投递成功（尝试 2 次）
+  t=  4 [节点] [barrier] 声明 r1 三类数据到齐，一次性校验并预装 3 项
+  t=  4 [节点] 实例 payment-api@r1 绑定成功并就绪 指纹=c15e689f817c8033；挂载=('/data', '/etc/payment/config')
+  t=  6 [控制面] 收到节点状态 t=5：problems=0，active={'payment-api': 'r1'}
+  t=  6 [控制面] 发布 payment-api 修订 r2（声明 decl-payment-api-r2）：镜像 -> payment-api/image@img-v2:0664b79ba41e
+  t=  6 [控制面] 发布 payment-api 修订 r2（声明 decl-payment-api-r2）：启动参数 -> payment-api/launch@launch-v2:9db8f70d50e8
+  t=  6 [控制面] 发布 payment-api 修订 r2（声明 decl-payment-api-r2）：挂载 -> payment-api/mounts@mnt-v2:f30f0e655d19
+  t=  7 [网络] [component:decl-payment-api-r2:image] 第 1 次投递丢失，2 tick 后重投
+  t=  7 [网络] [component:decl-payment-api-r2:mounts] 投递成功（尝试 1 次）
+  t=  7 [节点] 本地策略推迟 挂载更新 payment-api/mounts@mnt-v2:f30f0e655d19（闸门=next-release）：已停放，不预装、不绑定
+  t=  7 [节点] 声明 r2 无法绑定：3 条未满足依赖 ['payment-api/image@img-v2:0664b79ba41e', 'payment-api/launch@launch-v2:9db8f70d50e8', 'payment-api/mounts@mnt-v2:f30f0e655d19']
+  t=  8 [网络] [component:decl-payment-api-r2:launch] 投递成功（尝试 1 次）
+  t=  8 [节点] 声明 r2 无法绑定：2 条未满足依赖 ['payment-api/image@img-v2:0664b79ba41e', 'payment-api/mounts@mnt-v2:f30f0e655d19']
+  t=  9 [网络] [component:decl-payment-api-r2:image] 投递成功（尝试 2 次）
+  t=  9 [节点] 声明 r2 无法绑定：1 条未满足依赖 ['payment-api/mounts@mnt-v2:f30f0e655d19']
+  t= 11 [控制面] 收到节点状态 t=10：problems=1，active={'payment-api': 'r1'}
+  t= 11 [控制面] 控制面发起回滚 payment-api: r2 -> r1，新修订 r3 钉选旧组件摘要
+  t= 11 [控制面] 发布 payment-api 修订 r3（声明 decl-payment-api-r3-rollback，回滚自 r2）：镜像 -> payment-api/image@img-v1:5630f50a583d
+  t= 11 [控制面] 发布 payment-api 修订 r3（声明 decl-payment-api-r3-rollback，回滚自 r2）：启动参数 -> payment-api/launch@launch-v1:4e61165b901b
+  t= 11 [控制面] 发布 payment-api 修订 r3（声明 decl-payment-api-r3-rollback，回滚自 r2）：挂载 -> payment-api/mounts@mnt-v1:76ce0b305ea8
+  t= 12 [网络] [component:decl-payment-api-r3-rollback:image] 第 1 次投递丢失，2 tick 后重投
+  t= 12 [网络] [component:decl-payment-api-r3-rollback:launch] 投递成功（尝试 1 次）
+  t= 12 [节点] 声明 r3 无法绑定：2 条未满足依赖 ['payment-api/image@img-v1:5630f50a583d', 'payment-api/mounts@mnt-v1:76ce0b305ea8']
+  t= 13 [网络] [component:decl-payment-api-r3-rollback:mounts] 投递成功（尝试 1 次）
+  t= 13 [节点] 声明 r3 无法绑定：1 条未满足依赖 ['payment-api/image@img-v1:5630f50a583d']
+  t= 14 [网络] [component:decl-payment-api-r3-rollback:image] 投递成功（尝试 2 次）
+  t= 14 [节点] [barrier] 声明 r3 三类数据到齐，一次性校验并预装 3 项
+  t= 14 [节点] 活动实例切换 r1(c15e689f817c8033) -> r3(c15e689f817c8033)；旧实例作为 last-good 保留
+  t= 14 [节点] 实例 payment-api@r3 绑定成功并就绪 指纹=c15e689f817c8033；挂载=('/data', '/etc/payment/config')
+  t= 16 [控制面] 收到节点状态 t=15：problems=0，active={'payment-api': 'r3'}
+
+------------------------------------------------------------------------------
+不变量检查 —— 路径 barrier
+------------------------------------------------------------------------------
+  [PASS] C1 乱序到达 + 丢包重投被网络轨迹真实执行
+         r1 节点处理顺序=['mounts', 'image', 'launch']（规范顺序应为 image/launch/mounts）；丢包 3 次、重
+         投 3 次、成功投递 21 条信封
+  [PASS] C2 r1 声明三类到齐后实例 Ready
+         r1 快照 active=r1/ready，r1 就绪 tick=4
+  [PASS] C3 r1 绑定精确的 mnt-v1 挂载（/data <- vol:payment-data-v1）
+         挂载摘要=payment-api/mounts@mnt-v1:76ce0b305ea8
+  [PASS] C4 节点对 r2 报出未满足依赖 mounts@mnt-v2（本地推迟），控制面已收到
+         节点 r2 问题=[本地推迟更新] payment-api/mounts@mnt-v2:f30f0e655d19：该组件更新被节点本地推迟策略
+         停放，尚未进入可绑定集合 | 控制面收到含该依赖的状态上报=True
+  [PASS] C5 r2 受阻时活动实例保持 r1 last-good，期望声明状态为 blocked
+         active=r1；desired=r2/blocked
+  [PASS] C6 从未为 r2 生成/绑定任何实例
+         历史绑定修订序列=['r1', 'r3']
+  [PASS] C7 禁止旧挂载混拼：mnt-v2 仅在推迟信箱、从未入存储/绑定；所有绑定摘要与声明钉选一致
+         混拼绑定=[]；mnt-v2 在推迟信箱=True；mnt-v2 误入可绑定存储=False；历史实例挂载版本=['mnt-v1', 'm
+         nt-v1']
+  [PASS] C8 控制面回滚后节点回到 Ready（新修订 r3），控制面最新状态一致
+         节点 active=r3/ready；desired=ready；残余问题=0；控制面最新 active=r3
+  [PASS] C9 回滚 r3 精确复用 r1 的 mnt-v1（同摘要、同挂载点），而非任意旧数据
+         r3 挂载绑定=payment-api/mounts@mnt-v1:76ce0b305ea8；r1 摘要=76ce0b305ea8；r3 就绪 tick=14
+  [PASS] C10 被本地推迟的 mnt-v2 在回滚后仍未被任何实例使用
+         历史绑定中出现 mnt-v2 摘要=False；推迟信箱保留=['payment-api/mounts@mnt-v2:f30f0e655d19']
+  [PASS] C11 节点三次状态快照均通过网络上报到控制面
+         控制面收到 StatusReport 3 份
+
+  => 路径 barrier 总体结果：全部通过 ✅
+
+------------------------------------------------------------------------------
+路径：pointwise（组件预装+绑定(pointwise)）
+------------------------------------------------------------------------------
+  t=  0 [控制面] 发布 payment-api 修订 r1（声明 decl-payment-api-r1）：镜像 -> payment-api/image@img-v1:5630f50a583d
+  t=  0 [控制面] 发布 payment-api 修订 r1（声明 decl-payment-api-r1）：启动参数 -> payment-api/launch@launch-v1:4e61165b901b
+  t=  0 [控制面] 发布 payment-api 修订 r1（声明 decl-payment-api-r1）：挂载 -> payment-api/mounts@mnt-v1:76ce0b305ea8
+  t=  1 [网络] [component:decl-payment-api-r1:mounts] 投递成功（尝试 1 次）
+  t=  1 [节点] [pointwise] 挂载组件已独立预装：mounts_prepared targets=['/data', '/etc/payment/config'] sources=['vol:payment-data-v1', 'config:payment-config-v1']
+  t=  1 [节点] 声明 r1 无法绑定：2 条未满足依赖 ['payment-api/image@img-v1:5630f50a583d', 'payment-api/launch@launch-v1:4e61165b901b']
+  t=  2 [网络] [component:decl-payment-api-r1:launch] 第 1 次投递丢失，2 tick 后重投
+  t=  3 [网络] [component:decl-payment-api-r1:image] 投递成功（尝试 1 次）
+  t=  3 [节点] [pointwise] 镜像组件已独立预装：image_pulled registry.local/payment-api:v1 layers=2 bytes=54 digest=5630f50a583d
+  t=  3 [节点] 声明 r1 无法绑定：1 条未满足依赖 ['payment-api/launch@launch-v1:4e61165b901b']
+  t=  4 [网络] [component:decl-payment-api-r1:launch] 投递成功（尝试 2 次）
+  t=  4 [节点] [pointwise] 启动参数组件已独立预装：launch_validated cmd=/usr/local/bin/payment-api args=6 env=2
+  t=  4 [节点] 实例 payment-api@r1 绑定成功并就绪 指纹=c15e689f817c8033；挂载=('/data', '/etc/payment/config')
+  t=  6 [控制面] 收到节点状态 t=5：problems=0，active={'payment-api': 'r1'}
+  t=  6 [控制面] 发布 payment-api 修订 r2（声明 decl-payment-api-r2）：镜像 -> payment-api/image@img-v2:0664b79ba41e
+  t=  6 [控制面] 发布 payment-api 修订 r2（声明 decl-payment-api-r2）：启动参数 -> payment-api/launch@launch-v2:9db8f70d50e8
+  t=  6 [控制面] 发布 payment-api 修订 r2（声明 decl-payment-api-r2）：挂载 -> payment-api/mounts@mnt-v2:f30f0e655d19
+  t=  7 [网络] [component:decl-payment-api-r2:image] 第 1 次投递丢失，2 tick 后重投
+  t=  7 [网络] [component:decl-payment-api-r2:mounts] 投递成功（尝试 1 次）
+  t=  7 [节点] 本地策略推迟 挂载更新 payment-api/mounts@mnt-v2:f30f0e655d19（闸门=next-release）：已停放，不预装、不绑定
+  t=  7 [节点] 声明 r2 无法绑定：3 条未满足依赖 ['payment-api/image@img-v2:0664b79ba41e', 'payment-api/launch@launch-v2:9db8f70d50e8', 'payment-api/mounts@mnt-v2:f30f0e655d19']
+  t=  8 [网络] [component:decl-payment-api-r2:launch] 投递成功（尝试 1 次）
+  t=  8 [节点] [pointwise] 启动参数组件已独立预装：launch_validated cmd=/usr/local/bin/payment-api args=6 env=2
+  t=  8 [节点] 声明 r2 无法绑定：2 条未满足依赖 ['payment-api/image@img-v2:0664b79ba41e', 'payment-api/mounts@mnt-v2:f30f0e655d19']
+  t=  9 [网络] [component:decl-payment-api-r2:image] 投递成功（尝试 2 次）
+  t=  9 [节点] [pointwise] 镜像组件已独立预装：image_pulled registry.local/payment-api:v2 layers=2 bytes=57 digest=0664b79ba41e
+  t=  9 [节点] 声明 r2 无法绑定：1 条未满足依赖 ['payment-api/mounts@mnt-v2:f30f0e655d19']
+  t= 11 [控制面] 收到节点状态 t=10：problems=1，active={'payment-api': 'r1'}
+  t= 11 [控制面] 控制面发起回滚 payment-api: r2 -> r1，新修订 r3 钉选旧组件摘要
+  t= 11 [控制面] 发布 payment-api 修订 r3（声明 decl-payment-api-r3-rollback，回滚自 r2）：镜像 -> payment-api/image@img-v1:5630f50a583d
+  t= 11 [控制面] 发布 payment-api 修订 r3（声明 decl-payment-api-r3-rollback，回滚自 r2）：启动参数 -> payment-api/launch@launch-v1:4e61165b901b
+  t= 11 [控制面] 发布 payment-api 修订 r3（声明 decl-payment-api-r3-rollback，回滚自 r2）：挂载 -> payment-api/mounts@mnt-v1:76ce0b305ea8
+  t= 12 [网络] [component:decl-payment-api-r3-rollback:image] 第 1 次投递丢失，2 tick 后重投
+  t= 12 [网络] [component:decl-payment-api-r3-rollback:launch] 投递成功（尝试 1 次）
+  t= 12 [节点] [pointwise] 启动参数组件已独立预装：launch_validated cmd=/usr/local/bin/payment-api args=6 env=2（摘要缓存命中，跳过拉取）
+  t= 12 [节点] 活动实例切换 r1(c15e689f817c8033) -> r3(c15e689f817c8033)；旧实例作为 last-good 保留
+  t= 12 [节点] 实例 payment-api@r3 绑定成功并就绪 指纹=c15e689f817c8033；挂载=('/data', '/etc/payment/config')
+  t= 13 [网络] [component:decl-payment-api-r3-rollback:mounts] 投递成功（尝试 1 次）
+  t= 13 [节点] [pointwise] 挂载组件已独立预装：mounts_prepared targets=['/data', '/etc/payment/config'] sources=['vol:payment-data-v1', 'config:payment-config-v1']（摘要缓存命中，跳过拉取）
+  t= 14 [网络] [component:decl-payment-api-r3-rollback:image] 投递成功（尝试 2 次）
+  t= 14 [节点] [pointwise] 镜像组件已独立预装：image_pulled registry.local/payment-api:v1 layers=2 bytes=54 digest=5630f50a583d（摘要缓存命中，跳过拉取）
+  t= 16 [控制面] 收到节点状态 t=15：problems=0，active={'payment-api': 'r3'}
+
+------------------------------------------------------------------------------
+不变量检查 —— 路径 pointwise
+------------------------------------------------------------------------------
+  [PASS] C1 乱序到达 + 丢包重投被网络轨迹真实执行
+         r1 节点处理顺序=['mounts', 'image', 'launch']（规范顺序应为 image/launch/mounts）；丢包 3 次、重
+         投 3 次、成功投递 21 条信封
+  [PASS] C2 r1 声明三类到齐后实例 Ready
+         r1 快照 active=r1/ready，r1 就绪 tick=4
+  [PASS] C3 r1 绑定精确的 mnt-v1 挂载（/data <- vol:payment-data-v1）
+         挂载摘要=payment-api/mounts@mnt-v1:76ce0b305ea8
+  [PASS] C4 节点对 r2 报出未满足依赖 mounts@mnt-v2（本地推迟），控制面已收到
+         节点 r2 问题=[本地推迟更新] payment-api/mounts@mnt-v2:f30f0e655d19：该组件更新被节点本地推迟策略
+         停放，尚未进入可绑定集合 | 控制面收到含该依赖的状态上报=True
+  [PASS] C5 r2 受阻时活动实例保持 r1 last-good，期望声明状态为 blocked
+         active=r1；desired=r2/blocked
+  [PASS] C6 从未为 r2 生成/绑定任何实例
+         历史绑定修订序列=['r1', 'r3']
+  [PASS] C7 禁止旧挂载混拼：mnt-v2 仅在推迟信箱、从未入存储/绑定；所有绑定摘要与声明钉选一致
+         混拼绑定=[]；mnt-v2 在推迟信箱=True；mnt-v2 误入可绑定存储=False；历史实例挂载版本=['mnt-v1', 'm
+         nt-v1']
+  [PASS] C8 控制面回滚后节点回到 Ready（新修订 r3），控制面最新状态一致
+         节点 active=r3/ready；desired=ready；残余问题=0；控制面最新 active=r3
+  [PASS] C9 回滚 r3 精确复用 r1 的 mnt-v1（同摘要、同挂载点），而非任意旧数据
+         r3 挂载绑定=payment-api/mounts@mnt-v1:76ce0b305ea8；r1 摘要=76ce0b305ea8；r3 就绪 tick=12
+  [PASS] C10 被本地推迟的 mnt-v2 在回滚后仍未被任何实例使用
+         历史绑定中出现 mnt-v2 摘要=False；推迟信箱保留=['payment-api/mounts@mnt-v2:f30f0e655d19']
+  [PASS] C11 节点三次状态快照均通过网络上报到控制面
+         控制面收到 StatusReport 3 份
+
+  => 路径 pointwise 总体结果：全部通过 ✅
+
+==============================================================================
+两路径可对比指标（同一确定性网络轨迹、同一剧本）
+==============================================================================
+对比指标                       A: 整单等待 barrier     B: 组件预装 pointwise           说明                                          
+  -----------------------------  ----------------------  ------------------------------  ----------------------------------------------
+r1 三类数据到达顺序            mounts、image、launch   mounts、image、launch           相同网络轨迹                                  
+网络丢包/重投                  3 / 3                   3 / 3                           两条路径完全一致                              
+r1 首次本地副作用 tick         4                       1                               pointwise 组件到达即预装；barrier 到齐才一次性
+                                                                                       装配                                          
+r1 Ready tick                  4                       4                               均在最后一个片段到齐后就绪                    
+r2 挂载依赖诊断 tick           9                       9                               均精确定位到 mounts@mnt-v2                    
+r2 受阻前已触发本地预装的组件  缓冲 2 个片段 / 预装 0  已独立预装 2 个（img-v2、launch-v2）  barrier 到齐前不产生镜像拉取/参数校验/挂载准备
+                                                                                       副作用；pointwise 到达即预装                  
+r3 回滚 Ready tick             14                      12                              pointwise 命中本地精确旧组件立即绑定；barrier 
+                                                                                       等 r3 片段重传到齐                            
+存储摘要缓存命中               3                       3                               重发/回滚复用已验证组件                       
+历史绑定修订序列               r1、r3                  r1、r3                          都只有 r1 -> r3，绝无 r2                      
+混拼绑定数                     0                       0                               核心安全不变量，必须为 0                      
+全部检查通过                   True                    True                            同一组 11 项不变量                            
+
+==============================================================================
+结论
+==============================================================================
+1. 三类数据到达顺序任意（剧本中为 挂载→镜像→启动参数），两条路径都能在精确版本到齐后就绪。
+2. r2 的 mounts@mnt-v2 被节点本地策略推迟后，两条路径都上报了结构化未满足依赖，
+   活动实例保持合法的 r1 last-good；没有任何 r2 实例被绑定，更没有用旧挂载拼出就绪实例。
+3. 控制面回滚发布 r3（钉选 r1 的同一批摘要）后，两条路径都恢复 Ready；pointwise 在回滚首个片段到达的 t=12 即凭本地精确摘要绑定，barrier 则等 r3 片段重传到齐，于 t=14 绑定。
+4. 11 项安全/行为不变量在两条路径上全部通过：True
+
+JSON 报告已写入 reports/comparison.json

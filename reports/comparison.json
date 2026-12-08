@@ -1,0 +1,280 @@
+{
+  "barrier": {
+    "ok": true,
+    "metrics": {
+      "strategy": "barrier",
+      "arrival_order_r1": [
+        "mounts",
+        "image",
+        "launch"
+      ],
+      "network_submitted": 21,
+      "network_delivered": 21,
+      "network_lost": 3,
+      "network_retried": 3,
+      "r1_first_component_tick": 1,
+      "r1_first_local_side_effect_tick": 4,
+      "r1_ready_tick": 4,
+      "r2_mounts_diagnosed_tick": 9,
+      "r3_ready_tick": 14,
+      "component_prestaged_events": 0,
+      "barrier_complete_events": 2,
+      "fragment_buffered_events": 8,
+      "r2_buffered_fragments": 2,
+      "r2_prepared_components": 0,
+      "store_cache_hits": 3,
+      "cp_status_reports": 3,
+      "bound_revisions": [
+        "r1",
+        "r3"
+      ],
+      "mixed_generation_bindings": [],
+      "deferred_coordinates": [
+        "payment-api/mounts@mnt-v2:f30f0e655d19"
+      ],
+      "r1_mounts_digest": "76ce0b305ea86c4d056a2747c2111663978eee339597a9dd0daed4e94c68457e",
+      "r2_mounts_digest": "f30f0e655d1941e114f9db0218099c89dd50087d4c959d4bf28165d1b1595ce0"
+    },
+    "checks": [
+      {
+        "id": "C1",
+        "name": "乱序到达 + 丢包重投被网络轨迹真实执行",
+        "passed": true,
+        "detail": "r1 节点处理顺序=['mounts', 'image', 'launch']（规范顺序应为 image/launch/mounts）；丢包 3 次、重投 3 次、成功投递 21 条信封"
+      },
+      {
+        "id": "C2",
+        "name": "r1 声明三类到齐后实例 Ready",
+        "passed": true,
+        "detail": "r1 快照 active=r1/ready，r1 就绪 tick=4"
+      },
+      {
+        "id": "C3",
+        "name": "r1 绑定精确的 mnt-v1 挂载（/data <- vol:payment-data-v1）",
+        "passed": true,
+        "detail": "挂载摘要=payment-api/mounts@mnt-v1:76ce0b305ea8"
+      },
+      {
+        "id": "C4",
+        "name": "节点对 r2 报出未满足依赖 mounts@mnt-v2（本地推迟），控制面已收到",
+        "passed": true,
+        "detail": "节点 r2 问题=[本地推迟更新] payment-api/mounts@mnt-v2:f30f0e655d19：该组件更新被节点本地推迟策略停放，尚未进入可绑定集合 | 控制面收到含该依赖的状态上报=True"
+      },
+      {
+        "id": "C5",
+        "name": "r2 受阻时活动实例保持 r1 last-good，期望声明状态为 blocked",
+        "passed": true,
+        "detail": "active=r1；desired=r2/blocked"
+      },
+      {
+        "id": "C6",
+        "name": "从未为 r2 生成/绑定任何实例",
+        "passed": true,
+        "detail": "历史绑定修订序列=['r1', 'r3']"
+      },
+      {
+        "id": "C7",
+        "name": "禁止旧挂载混拼：mnt-v2 仅在推迟信箱、从未入存储/绑定；所有绑定摘要与声明钉选一致",
+        "passed": true,
+        "detail": "混拼绑定=[]；mnt-v2 在推迟信箱=True；mnt-v2 误入可绑定存储=False；历史实例挂载版本=['mnt-v1', 'mnt-v1']"
+      },
+      {
+        "id": "C8",
+        "name": "控制面回滚后节点回到 Ready（新修订 r3），控制面最新状态一致",
+        "passed": true,
+        "detail": "节点 active=r3/ready；desired=ready；残余问题=0；控制面最新 active=r3"
+      },
+      {
+        "id": "C9",
+        "name": "回滚 r3 精确复用 r1 的 mnt-v1（同摘要、同挂载点），而非任意旧数据",
+        "passed": true,
+        "detail": "r3 挂载绑定=payment-api/mounts@mnt-v1:76ce0b305ea8；r1 摘要=76ce0b305ea8；r3 就绪 tick=14"
+      },
+      {
+        "id": "C10",
+        "name": "被本地推迟的 mnt-v2 在回滚后仍未被任何实例使用",
+        "passed": true,
+        "detail": "历史绑定中出现 mnt-v2 摘要=False；推迟信箱保留=['payment-api/mounts@mnt-v2:f30f0e655d19']"
+      },
+      {
+        "id": "C11",
+        "name": "节点三次状态快照均通过网络上报到控制面",
+        "passed": true,
+        "detail": "控制面收到 StatusReport 3 份"
+      }
+    ]
+  },
+  "pointwise": {
+    "ok": true,
+    "metrics": {
+      "strategy": "pointwise",
+      "arrival_order_r1": [
+        "mounts",
+        "image",
+        "launch"
+      ],
+      "network_submitted": 21,
+      "network_delivered": 21,
+      "network_lost": 3,
+      "network_retried": 3,
+      "r1_first_component_tick": 1,
+      "r1_first_local_side_effect_tick": 1,
+      "r1_ready_tick": 4,
+      "r2_mounts_diagnosed_tick": 9,
+      "r3_ready_tick": 12,
+      "component_prestaged_events": 8,
+      "barrier_complete_events": 0,
+      "fragment_buffered_events": 0,
+      "r2_buffered_fragments": 0,
+      "r2_prepared_components": 2,
+      "store_cache_hits": 3,
+      "cp_status_reports": 3,
+      "bound_revisions": [
+        "r1",
+        "r3"
+      ],
+      "mixed_generation_bindings": [],
+      "deferred_coordinates": [
+        "payment-api/mounts@mnt-v2:f30f0e655d19"
+      ],
+      "r1_mounts_digest": "76ce0b305ea86c4d056a2747c2111663978eee339597a9dd0daed4e94c68457e",
+      "r2_mounts_digest": "f30f0e655d1941e114f9db0218099c89dd50087d4c959d4bf28165d1b1595ce0"
+    },
+    "checks": [
+      {
+        "id": "C1",
+        "name": "乱序到达 + 丢包重投被网络轨迹真实执行",
+        "passed": true,
+        "detail": "r1 节点处理顺序=['mounts', 'image', 'launch']（规范顺序应为 image/launch/mounts）；丢包 3 次、重投 3 次、成功投递 21 条信封"
+      },
+      {
+        "id": "C2",
+        "name": "r1 声明三类到齐后实例 Ready",
+        "passed": true,
+        "detail": "r1 快照 active=r1/ready，r1 就绪 tick=4"
+      },
+      {
+        "id": "C3",
+        "name": "r1 绑定精确的 mnt-v1 挂载（/data <- vol:payment-data-v1）",
+        "passed": true,
+        "detail": "挂载摘要=payment-api/mounts@mnt-v1:76ce0b305ea8"
+      },
+      {
+        "id": "C4",
+        "name": "节点对 r2 报出未满足依赖 mounts@mnt-v2（本地推迟），控制面已收到",
+        "passed": true,
+        "detail": "节点 r2 问题=[本地推迟更新] payment-api/mounts@mnt-v2:f30f0e655d19：该组件更新被节点本地推迟策略停放，尚未进入可绑定集合 | 控制面收到含该依赖的状态上报=True"
+      },
+      {
+        "id": "C5",
+        "name": "r2 受阻时活动实例保持 r1 last-good，期望声明状态为 blocked",
+        "passed": true,
+        "detail": "active=r1；desired=r2/blocked"
+      },
+      {
+        "id": "C6",
+        "name": "从未为 r2 生成/绑定任何实例",
+        "passed": true,
+        "detail": "历史绑定修订序列=['r1', 'r3']"
+      },
+      {
+        "id": "C7",
+        "name": "禁止旧挂载混拼：mnt-v2 仅在推迟信箱、从未入存储/绑定；所有绑定摘要与声明钉选一致",
+        "passed": true,
+        "detail": "混拼绑定=[]；mnt-v2 在推迟信箱=True；mnt-v2 误入可绑定存储=False；历史实例挂载版本=['mnt-v1', 'mnt-v1']"
+      },
+      {
+        "id": "C8",
+        "name": "控制面回滚后节点回到 Ready（新修订 r3），控制面最新状态一致",
+        "passed": true,
+        "detail": "节点 active=r3/ready；desired=ready；残余问题=0；控制面最新 active=r3"
+      },
+      {
+        "id": "C9",
+        "name": "回滚 r3 精确复用 r1 的 mnt-v1（同摘要、同挂载点），而非任意旧数据",
+        "passed": true,
+        "detail": "r3 挂载绑定=payment-api/mounts@mnt-v1:76ce0b305ea8；r1 摘要=76ce0b305ea8；r3 就绪 tick=12"
+      },
+      {
+        "id": "C10",
+        "name": "被本地推迟的 mnt-v2 在回滚后仍未被任何实例使用",
+        "passed": true,
+        "detail": "历史绑定中出现 mnt-v2 摘要=False；推迟信箱保留=['payment-api/mounts@mnt-v2:f30f0e655d19']"
+      },
+      {
+        "id": "C11",
+        "name": "节点三次状态快照均通过网络上报到控制面",
+        "passed": true,
+        "detail": "控制面收到 StatusReport 3 份"
+      }
+    ]
+  },
+  "table": [
+    {
+      "metric": "r1 三类数据到达顺序",
+      "barrier": "mounts、image、launch",
+      "pointwise": "mounts、image、launch",
+      "note": "相同网络轨迹"
+    },
+    {
+      "metric": "网络丢包/重投",
+      "barrier": "3 / 3",
+      "pointwise": "3 / 3",
+      "note": "两条路径完全一致"
+    },
+    {
+      "metric": "r1 首次本地副作用 tick",
+      "barrier": 4,
+      "pointwise": 1,
+      "note": "pointwise 组件到达即预装；barrier 到齐才一次性装配"
+    },
+    {
+      "metric": "r1 Ready tick",
+      "barrier": 4,
+      "pointwise": 4,
+      "note": "均在最后一个片段到齐后就绪"
+    },
+    {
+      "metric": "r2 挂载依赖诊断 tick",
+      "barrier": 9,
+      "pointwise": 9,
+      "note": "均精确定位到 mounts@mnt-v2"
+    },
+    {
+      "metric": "r2 受阻前已触发本地预装的组件",
+      "barrier": "缓冲 2 个片段 / 预装 0",
+      "pointwise": "已独立预装 2 个（img-v2、launch-v2）",
+      "note": "barrier 到齐前不产生镜像拉取/参数校验/挂载准备副作用；pointwise 到达即预装"
+    },
+    {
+      "metric": "r3 回滚 Ready tick",
+      "barrier": 14,
+      "pointwise": 12,
+      "note": "pointwise 命中本地精确旧组件立即绑定；barrier 等 r3 片段重传到齐"
+    },
+    {
+      "metric": "存储摘要缓存命中",
+      "barrier": 3,
+      "pointwise": 3,
+      "note": "重发/回滚复用已验证组件"
+    },
+    {
+      "metric": "历史绑定修订序列",
+      "barrier": "r1、r3",
+      "pointwise": "r1、r3",
+      "note": "都只有 r1 -> r3，绝无 r2"
+    },
+    {
+      "metric": "混拼绑定数",
+      "barrier": 0,
+      "pointwise": 0,
+      "note": "核心安全不变量，必须为 0"
+    },
+    {
+      "metric": "全部检查通过",
+      "barrier": "True",
+      "pointwise": "True",
+      "note": "同一组 11 项不变量"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pointwise-delivery"
+version = "1.0.0"
+description = "面向不稳网络节点的部署声明控制面：整单等待 vs 组件预装绑定两条可对比路径"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "pointwise-delivery" }]
+dependencies = []
+
+[project.scripts]
+pointwise-delivery = "delivery.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["delivery*"]
